@@ -89,7 +89,12 @@ export async function POST(request: NextRequest) {
       : undefined;
 
     if (isOpenAIConfigured()) {
-      return handleOpenAIChat(query, asset, liveData, safeHistory);
+      try {
+        return await handleOpenAIChat(query, asset, liveData, safeHistory);
+      } catch (error) {
+        // A bad key, quota or outage shouldn't break the demo: use the built-in rules.
+        console.error("OpenAI chat failed, using keyword mode:", error);
+      }
     }
 
     const result = respondToChat(query, asset);
