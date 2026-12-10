@@ -7,6 +7,7 @@ import {
 } from "@/lib/alert-subscribers";
 import { isResendConfigured } from "@/lib/send-alert-email";
 import { getAssets } from "@/lib/data-loader";
+import { alertEmailsEnabled, ALERTS_DISABLED_MESSAGE, rateLimit } from "@/lib/demo-guards";
 
 export async function GET() {
   const assets = getAssets();
@@ -16,7 +17,7 @@ export async function GET() {
 
   const subs = getAllSubscriptions();
   return NextResponse.json({
-    configured: isResendConfigured(),
+    configured: alertEmailsEnabled() && isResendConfigured(),
     subscriberCount: subs.length,
     areas,
     types,
@@ -25,6 +26,11 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!alertEmailsEnabled()) {
+    return NextResponse.json({ ok: false, disabled: true, error: ALERTS_DISABLED_MESSAGE }, { status: 403 });
+  }
+  const limited = rateLimit(request, { limit: 5, windowMs: 10 * 60_000, name: "alert-subscribe" });
+  if (limited) return limited;
   try {
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email : "";

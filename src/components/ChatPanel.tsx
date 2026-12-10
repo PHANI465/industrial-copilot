@@ -143,8 +143,7 @@ export function ChatPanel({
       </div>
       {aiMode === "keyword" && (
         <p className="text-[10px] text-muted-foreground mb-2 -mt-1">
-          Full GPT answers: set <code className="text-muted-foreground/90">OPENAI_API_KEY</code> in{" "}
-          <code className="text-muted-foreground/90">.env.local</code> (never commit it).
+          Demo mode: answers come from built-in rules over the simulated sensor data.
         </p>
       )}
 

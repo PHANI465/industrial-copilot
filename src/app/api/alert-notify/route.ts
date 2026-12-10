@@ -3,8 +3,14 @@ import { getRecipientsForCriticalAssets } from "@/lib/alert-subscribers";
 import { shouldSendAlert } from "@/lib/alert-notify-throttle";
 import { sendCriticalAlertEmails, isResendConfigured } from "@/lib/send-alert-email";
 import { getAssets } from "@/lib/data-loader";
+import { alertEmailsEnabled, ALERTS_DISABLED_MESSAGE, rateLimit } from "@/lib/demo-guards";
 
 export async function POST(request: NextRequest) {
+  if (!alertEmailsEnabled()) {
+    return NextResponse.json({ skipped: true, reason: ALERTS_DISABLED_MESSAGE });
+  }
+  const limited = rateLimit(request, { limit: 10, windowMs: 10 * 60_000, name: "alert-notify" });
+  if (limited) return limited;
   try {
     const body = await request.json();
     const assets = Array.isArray(body.assets)

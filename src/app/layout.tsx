@@ -3,9 +3,23 @@ import "./globals.css";
 import Link from "next/link";
 import { Activity, Gauge, Sliders, Info, ClipboardList } from "lucide-react";
 
+const SITE_URL = "https://industrial-copilot.vercel.app";
+const DESCRIPTION =
+  "A demo of equipment monitoring on simulated sensor data: live replay, anomaly alerts, maintenance views and an assistant.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Industrial AI Copilot",
-  description: "Proactive AI Copilot for Industrial Operations",
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Industrial AI Copilot | Equipment monitoring demo",
+    description: DESCRIPTION,
+    url: "/",
+    type: "website",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Industrial AI Copilot" }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
 };
 
 function Nav() {

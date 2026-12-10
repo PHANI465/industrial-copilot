@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { rateLimit } from "@/lib/demo-guards";
 import { respondToChat, getRelevantDocContext } from "@/lib/chat-responder";
 import OpenAI from "openai";
 
@@ -54,9 +55,19 @@ interface HistoryMessage {
   content: string;
 }
 
+const MAX_QUERY_LENGTH = 1_000;
+const MAX_HISTORY = 10;
+const MAX_BODY_BYTES = 64_000;
+
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request, { limit: 20, windowMs: 60_000, name: "chat" });
+  if (limited) return limited;
   try {
-    const body = await request.json();
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: "Request too large" }, { status: 413 });
+    }
+    const body = JSON.parse(raw);
     const { query, asset, liveData, history } = body as {
       query: string;
       asset?: string;
@@ -64,15 +75,21 @@ export async function POST(request: NextRequest) {
       history?: HistoryMessage[];
     };
 
-    if (!query) {
+    if (typeof query !== "string" || !query.trim()) {
       return NextResponse.json(
         { error: "Missing 'query' in request body" },
         { status: 400 }
       );
     }
+    if (query.length > MAX_QUERY_LENGTH) {
+      return NextResponse.json({ error: "Question is too long" }, { status: 400 });
+    }
+    const safeHistory = Array.isArray(history)
+      ? history.slice(-MAX_HISTORY).map(m => ({ ...m, content: String(m?.content ?? "").slice(0, MAX_QUERY_LENGTH) }))
+      : undefined;
 
     if (isOpenAIConfigured()) {
-      return handleOpenAIChat(query, asset, liveData, history);
+      return handleOpenAIChat(query, asset, liveData, safeHistory);
     }
 
     const result = respondToChat(query, asset);
